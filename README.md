@@ -21,7 +21,7 @@ Do not expose it beyond localhost until auth is added (MCP SDK v2 auth is OAuth-
 - `find_variables`: look up variables by name or description (CMIP6, obs4MIPs).
 - `search_datasets`: search the ESGF indices.
 - `plan_download`: resolve matching files (sizes, checksums, HTTPS/Globus/OPeNDAP sources) without moving data.
-- `generate_script`: template a download script (`https`, `globus_cli`, `intake_esgf`) to run on the user's machine.
+- `generate_script`: template a download script (`https`, `globus_cli`, `stream`, `intake_esgf`) to run on the user's machine.
   The server never downloads data or holds Globus credentials.
 
 Project names are case-insensitive (`cmip7` works). Index queries are capped by

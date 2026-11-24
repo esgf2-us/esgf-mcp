@@ -122,8 +122,9 @@ _INTAKE_TEMPLATE = '''\
 Requires `pip install intake-esgf`.
 {mode_note}
 """
+import intake_esgf
 from intake_esgf import ESGFCatalog
-
+{setup}
 facets = {facets!r}
 cat = ESGFCatalog().search(project={project!r}, **facets)
 print(cat.df)
@@ -175,11 +176,40 @@ def intake_script(
             f"paths = cat.to_path_dict(globus_endpoint={endpoint!r}, "
             f"globus_path={destination!r})"
         )
+        if destination.startswith("/~/"):
+            # Globus Connect Personal writes under the user's home; intake-esgf
+            # reads the files back from its cache, so the two must be the same place.
+            setup = (
+                "# The Globus destination is inside your home directory; point the\n"
+                "# intake-esgf cache at the same place so the files can be found.\n"
+                f"intake_esgf.conf.set(local_cache=[{'~/' + destination[3:]!r}])\n"
+            )
+        else:
+            setup = (
+                "# intake-esgf reads transferred files back from its local cache. If this\n"
+                "# machine is the destination, point the cache at the same location:\n"
+                "# intake_esgf.conf.set(local_cache=['/path/matching/the/destination'])\n"
+            )
     else:
         mode_note = "HTTPS: files are downloaded into the intake-esgf local cache (~/.esgf)."
         call = "paths = cat.to_path_dict()"
+        setup = ""
     return _INTAKE_TEMPLATE.format(
-        mode_note=mode_note, facets=dict(facets), project=project, call=call
+        mode_note=mode_note, facets=dict(facets), project=project, call=call, setup=setup
+    )
+
+
+def stream_script(plan: DownloadPlan, project: str, facets: Facets) -> str:
+    """Script that resolves streaming links (OPeNDAP, Zarr, ...); downloads nothing."""
+    return _INTAKE_TEMPLATE.format(
+        mode_note=(
+            "Streaming: no data is downloaded. The values are OPeNDAP/Zarr/Kerchunk\n"
+            "links; open one with e.g. xarray.open_dataset(link)."
+        ),
+        facets=dict(facets),
+        project=project,
+        setup="",
+        call="paths = cat.to_path_dict(prefer_streaming=True)",
     )
 
 
@@ -210,6 +240,10 @@ def globus_cli_script(
         "# collection online (e.g. Globus Connect Personal running).",
         "set -euo pipefail",
         f"DEST_COLLECTION={shlex.quote(endpoint)}",
+        f"DEST_PATH={shlex.quote(destination)}",
+        "# Fail fast if the destination cannot be created or written.",
+        'globus ls "$DEST_COLLECTION:$DEST_PATH" >/dev/null 2>&1 \\',
+        '  || globus mkdir "$DEST_COLLECTION:$DEST_PATH"',
         "batch=$(mktemp)",
         "trap 'rm -f \"$batch\"' EXIT",
     ]
@@ -235,6 +269,14 @@ def generate(
     globus_endpoint: str | None,
 ) -> dict[str, Any]:
     notes = list(plan.warnings)
+    if globus_endpoint and destination and any(
+        part.startswith(".") and part not in (".", "..") for part in destination.split("/")
+    ):
+        notes.append(
+            "destination contains a hidden directory; Globus Connect Personal denies "
+            "transfers into hidden directories (such as ~/.esgf) by default, so use a "
+            "non-hidden path"
+        )
     if kind == "https":
         dest = destination or "./esgf-data"
         return {"kind": kind, "filename": "esgf_download.py",
@@ -246,6 +288,14 @@ def generate(
         return {"kind": kind, "filename": "esgf_intake.py",
                 "script": intake_script(plan, project, facets, dest, globus_endpoint),
                 "notes": notes}
+    if kind == "stream":
+        if destination or globus_endpoint:
+            notes.append("destination and globus_endpoint are ignored for kind='stream'")
+        if not any(f.opendap for f in plan.files):
+            notes.append("no OPeNDAP links were found for these files; streaming may fall "
+                         "back to other link types or fail")
+        return {"kind": kind, "filename": "esgf_stream.py",
+                "script": stream_script(plan, project, facets), "notes": notes}
     if not globus_endpoint:
         raise ValueError("globus_cli requires globus_endpoint (destination collection UUID)")
     script, skipped = globus_cli_script(plan, globus_endpoint, destination or "/~/esgf-data")

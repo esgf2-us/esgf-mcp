@@ -52,7 +52,8 @@ def register(server: MCPServer, settings: Settings) -> None:
         kind: "https" (self-contained Python, checksum-verified), "globus_cli"
         (bash using the Globus CLI; needs `globus_endpoint`, the destination
         collection UUID, and `destination` as a path on it), or "intake_esgf"
-        (Python using intake-esgf locally; optional `globus_endpoint`).
+        (Python using intake-esgf locally; optional `globus_endpoint`), or "stream"
+        (Python that resolves OPeNDAP/Zarr streaming links without downloading).
         For "https", `destination` is the default local directory.
         Returns {kind, filename, script, notes}; the user or agent runs it locally.
         """

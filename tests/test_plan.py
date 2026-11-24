@@ -231,3 +231,40 @@ def test_https_script_resumes_truncated_download(tmp_path):
     assert "short read" in run.stderr and "attempt 1/3" in run.stderr
     assert seen[0] is None and seen[1] == f"bytes={len(payload) // 2}-"
     assert not list(dest.rglob("*.part"))
+
+
+def test_intake_script_sets_cache_for_gcp_destination():
+    p = make_plan([info("d/f1.nc")])
+    src = scripts.intake_script(p, "CMIP6", {"variable_id": "tas"}, "/~/esgf-data", "ep")
+    ast.parse(src)
+    assert "intake_esgf.conf.set(local_cache=['~/esgf-data'])" in src
+    assert "globus_path='/~/esgf-data'" in src
+
+
+def test_hidden_destination_is_flagged():
+    p = make_plan([info("d/f1.nc", Globus=[f"globus:{COLL_A}/css/f1.nc"])])
+    for kind in ("globus_cli", "intake_esgf"):
+        out = scripts.generate(kind, p, "CMIP6", {}, "/~/.esgf", "ep")
+        assert any("hidden directory" in n for n in out["notes"])
+    out = scripts.generate("globus_cli", p, "CMIP6", {}, "/~/esgf-data", "ep")
+    assert not any("hidden" in n for n in out["notes"])
+
+
+def test_globus_script_checks_destination_first(tmp_path):
+    p = make_plan([info("d/f1.nc", Globus=[f"globus:{COLL_A}/css/f1.nc"])])
+    script, _ = scripts.globus_cli_script(p, "dest-uuid", "/~/data")
+    assert script.index("globus mkdir") < script.index("globus transfer")
+    f = tmp_path / "t.sh"
+    f.write_text(script)
+    assert subprocess.run(["bash", "-n", str(f)]).returncode == 0
+
+
+def test_stream_script_is_valid_python_and_streams():
+
+    p = make_plan([info("d/f1.nc")])
+    out = scripts.generate("stream", p, "CMIP6", {"variable_id": "tas"}, "/x", "ep")
+    ast.parse(out["script"])
+    assert "prefer_streaming=True" in out["script"]
+    assert "globus_endpoint=" not in out["script"]
+    assert out["filename"] == "esgf_stream.py"
+    assert any("ignored" in n for n in out["notes"])

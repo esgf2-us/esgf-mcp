@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 Facets = dict[str, str | int | list[str | int]]
-ScriptKind = Literal["intake_esgf", "https", "globus_cli"]
+ScriptKind = Literal["intake_esgf", "https", "globus_cli", "stream"]
 
 
 class GlobusSource(BaseModel):
