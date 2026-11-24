@@ -21,11 +21,15 @@ Files already present with a matching checksum are skipped.
 import hashlib
 import json
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 DEST = Path(sys.argv[1] if len(sys.argv) > 1 else {default_dest!r}).expanduser()
 FILES = json.loads({manifest!r})
+RETRIES = 3  # attempts per URL; partial files are resumed
+BACKOFF = 2  # seconds, multiplied by the attempt number
 
 
 def digest(path, algo):
@@ -52,6 +56,24 @@ def verified(path, f):
     return path.exists() and digest(path, algo) == f["checksum"]
 
 
+def download(url, part):
+    """Fetch url into part, resuming a partial file with a Range request."""
+    offset = part.stat().st_size if part.exists() else 0
+    req = urllib.request.Request(url, headers={{"Range": f"bytes={{offset}}-"}} if offset else {{}})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        if offset and resp.status != 206:
+            offset = 0  # server ignored the Range header; start over
+        expected = int(resp.headers.get("Content-Length", -1))
+        got = 0
+        with open(part, "ab" if offset else "wb") as out:
+            while block := resp.read(1 << 20):
+                out.write(block)
+                got += len(block)
+    if 0 <= expected != got:
+        raise OSError(f"short read: {{got}} of {{expected}} bytes")
+    return offset + got
+
+
 def fetch(f):
     target = DEST / f["path"]
     if verified(target, f):
@@ -59,17 +81,31 @@ def fetch(f):
     target.parent.mkdir(parents=True, exist_ok=True)
     part = target.with_name(target.name + ".part")
     for url in f["https"]:
-        try:
-            with urllib.request.urlopen(url, timeout=60) as resp, open(part, "wb") as out:
-                while block := resp.read(1 << 20):
-                    out.write(block)
-            part.replace(target)
-            if verified(target, f):
+        part.unlink(missing_ok=True)
+        for attempt in range(1, RETRIES + 1):
+            keep_partial = False
+            try:
+                got = download(url, part)
+                if f["size"] is not None and got != f["size"]:
+                    raise OSError(f"size {{got}} != expected {{f['size']}}")
+                part.replace(target)
+                if not verified(target, f):
+                    target.unlink()
+                    raise OSError("checksum mismatch")
                 return True
-            print(f"checksum mismatch: {{target}}", file=sys.stderr)
-            target.unlink()
-        except OSError as exc:
-            print(f"{{url}}: {{exc}}", file=sys.stderr)
+            except urllib.error.HTTPError as exc:
+                msg = str(exc)
+            except OSError as exc:
+                msg = str(exc)
+                keep_partial = msg.startswith("short read") or isinstance(
+                    exc, (urllib.error.URLError, TimeoutError, ConnectionError)
+                )
+            print(f"{{url}} (attempt {{attempt}}/{{RETRIES}}): {{msg}}", file=sys.stderr)
+            if not keep_partial:
+                part.unlink(missing_ok=True)
+            if attempt < RETRIES:
+                time.sleep(BACKOFF * attempt)
+    part.unlink(missing_ok=True)
     return False
 
 

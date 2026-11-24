@@ -16,9 +16,19 @@ Do not expose it beyond localhost until auth is added (MCP SDK v2 auth is OAuth-
 
 ## Tools
 
+- `list_projects`: supported projects and their facet names (instant, no network).
+- `list_facet_values`: discover valid values of a facet given filters (filters required; broad queries are slow).
+- `find_variables`: look up variables by name or description (CMIP6, obs4MIPs).
 - `search_datasets`: search the ESGF indices.
 - `plan_download`: resolve matching files (sizes, checksums, HTTPS/Globus/OPeNDAP sources) without moving data.
 - `generate_script`: template a download script (`https`, `globus_cli`, `intake_esgf`) to run on the user's machine.
   The server never downloads data or holds Globus credentials.
+
+Project names are case-insensitive (`cmip7` works). Index queries are capped by
+`ESGF_MCP_SEARCH_TIMEOUT` (default 150 s) and `ESGF_MCP_MAX_CONCURRENT_SEARCHES` (default 2).
+
+Development tracks intake-esgf `main` (see `[tool.uv.sources]`; update with
+`uv lock --upgrade-package intake-esgf`). Requests for intake-esgf are in
+`docs/upstream-requests.md`.
 
 Live-index tests: `uv run pytest -m network`.

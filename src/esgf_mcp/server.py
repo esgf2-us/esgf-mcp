@@ -3,11 +3,13 @@ import argparse
 from mcp.server.mcpserver import MCPServer
 
 from esgf_mcp.config import Settings
+from esgf_mcp.core import catalog
 from esgf_mcp.plugins import load_plugins
 
 
 def create_server(settings: Settings | None = None) -> MCPServer:
     settings = settings or Settings()
+    catalog.preload()
     server = MCPServer("esgf-mcp")
     load_plugins(server, settings)
     return server

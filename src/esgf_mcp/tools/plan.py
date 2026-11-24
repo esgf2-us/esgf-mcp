@@ -1,20 +1,22 @@
-import asyncio
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
 from esgf_mcp.config import Settings
 from esgf_mcp.core import catalog, plan, scripts
+from esgf_mcp.core.errors import expected_errors
+from esgf_mcp.core.runner import get_runner
 from esgf_mcp.core.schemas import Facets, ScriptKind
 
 
 def register(server: MCPServer, settings: Settings) -> None:
     async def _plan(facets: Facets, project: str | None):
-        project = project or settings.default_project
-        infos = await asyncio.to_thread(catalog.file_infos, project, facets)
+        project = catalog.normalize_project(project or settings.default_project)
+        infos = await get_runner(settings).run(catalog.file_infos, project, facets)
         return project, plan.build_plan(project, facets, infos)
 
     @server.tool()
+    @expected_errors
     async def plan_download(
         facets: Facets, project: str | None = None
     ) -> dict[str, Any]:
@@ -37,6 +39,7 @@ def register(server: MCPServer, settings: Settings) -> None:
         }
 
     @server.tool()
+    @expected_errors
     async def generate_script(
         kind: ScriptKind,
         facets: Facets,

@@ -2,11 +2,11 @@
 name = "esgf-mcp"
 description = "Extensible MCP server exposing ESGF data discovery and access (via intake-esgf) with optional RAG"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dynamic = ["version"]
 dependencies = [
     "mcp>=2",
-    "intake-esgf",
+    "intake-esgf>=2026.11.28",
     "pydantic>=2",
     "pydantic-settings>=2",
     "pyyaml",
@@ -22,6 +22,7 @@ esgf-mcp = "esgf_mcp.server:main"
 [project.entry-points."esgf_mcp.plugins"]
 search = "esgf_mcp.tools.search:register"
 plan = "esgf_mcp.tools.plan:register"
+facets = "esgf_mcp.tools.facets:register"
 
 [build-system]
 requires = ["setuptools>=64", "setuptools_scm>=8"]
@@ -33,7 +34,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["F", "E", "W", "I", "UP"]
@@ -48,3 +49,8 @@ markers = [
 addopts = "-m 'not network and not globus_auth and not rag'"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+# Develop against upstream main; uv.lock pins the exact commit.
+# Update with: uv lock --upgrade-package intake-esgf
+[tool.uv.sources]
+intake-esgf = { git = "https://github.com/esgf2-us/intake-esgf.git", branch = "main" }

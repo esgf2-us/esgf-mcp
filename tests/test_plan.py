@@ -181,3 +181,53 @@ def test_live_plan_matches_real_files():
     assert p.total_files >= 1 and p.total_bytes > 0
     assert all(f.https or f.globus for f in p.files)
     assert all(f.checksum_type == "SHA256" for f in p.files)
+
+
+def test_https_script_resumes_truncated_download(tmp_path):
+    payload = bytes(range(256)) * 40
+    seen = []
+
+    class Flaky(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            rng = self.headers.get("Range")
+            seen.append(rng)
+            if rng:
+                start = int(rng.split("=")[1].rstrip("-"))
+                body, status = payload[start:], 206
+            else:
+                body, status = payload, 200
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            if len(seen) == 1:  # first response: promise everything, send half, hang up
+                self.wfile.write(body[: len(body) // 2])
+                self.close_connection = True
+            else:
+                self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Flaky)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        info_ = info(
+            "d/f.nc",
+            size=len(payload),
+            checksum=hashlib.sha256(payload).hexdigest(),
+            HTTPServer=[f"http://127.0.0.1:{httpd.server_port}/f.nc"],
+        )
+        script = tmp_path / "dl.py"
+        script.write_text(scripts.https_script(make_plan([info_]), "unused"))
+        dest = tmp_path / "out"
+        run = subprocess.run(
+            [sys.executable, "-I", str(script), str(dest)],
+            capture_output=True, text=True, timeout=60,
+        )
+    finally:
+        httpd.shutdown()
+    assert run.returncode == 0, run.stderr
+    assert (dest / "d/f.nc").read_bytes() == payload
+    assert "short read" in run.stderr and "attempt 1/3" in run.stderr
+    assert seen[0] is None and seen[1] == f"bytes={len(payload) // 2}-"
+    assert not list(dest.rglob("*.part"))
