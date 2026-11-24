@@ -21,6 +21,7 @@ esgf-mcp = "esgf_mcp.server:main"
 
 [project.entry-points."esgf_mcp.plugins"]
 search = "esgf_mcp.tools.search:register"
+plan = "esgf_mcp.tools.plan:register"
 
 [build-system]
 requires = ["setuptools>=64", "setuptools_scm>=8"]
