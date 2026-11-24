@@ -10,5 +10,3 @@ class Settings(BaseSettings):
     plugins: list[str] = []
     default_project: str = "CMIP6"
     max_search_rows: int = 200
-    # Required for the streamable-http transport.
-    http_token: str | None = None

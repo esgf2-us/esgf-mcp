@@ -1,16 +1,16 @@
 from collections.abc import Callable
 from importlib.metadata import entry_points
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from esgf_mcp.config import Settings
 
 GROUP = "esgf_mcp.plugins"
 
-Plugin = Callable[[FastMCP, Settings], None]
+Plugin = Callable[[MCPServer, Settings], None]
 
 
-def load_plugins(server: FastMCP, settings: Settings) -> list[str]:
+def load_plugins(server: MCPServer, settings: Settings) -> list[str]:
     """Register every enabled plugin on ``server`` and return their names."""
     loaded = []
     for ep in sorted(entry_points(group=GROUP), key=lambda e: e.name):

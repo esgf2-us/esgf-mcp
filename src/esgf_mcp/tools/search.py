@@ -1,13 +1,13 @@
 import asyncio
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from esgf_mcp.config import Settings
 from esgf_mcp.core import catalog
 
 
-def register(server: FastMCP, settings: Settings) -> None:
+def register(server: MCPServer, settings: Settings) -> None:
     @server.tool()
     async def search_datasets(
         facets: dict[str, Any], project: str | None = None

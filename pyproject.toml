@@ -5,7 +5,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 dynamic = ["version"]
 dependencies = [
-    "mcp>=1.2,<2",
+    "mcp>=2",
     "intake-esgf",
     "pydantic>=2",
     "pydantic-settings>=2",
@@ -27,7 +27,6 @@ requires = ["setuptools>=64", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools_scm]
-fallback_version = "0.0.0"
 
 [tool.setuptools.packages.find]
 where = ["src"]
