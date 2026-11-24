@@ -1,0 +1,50 @@
+[project]
+name = "esgf-mcp"
+description = "Extensible MCP server exposing ESGF data discovery and access (via intake-esgf) with optional RAG"
+readme = "README.md"
+requires-python = ">=3.10"
+dynamic = ["version"]
+dependencies = [
+    "mcp>=1.2,<2",
+    "intake-esgf",
+    "pydantic>=2",
+    "pydantic-settings>=2",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+rag = ["sentence-transformers", "chromadb", "pypdf"]
+dev = ["pytest", "pytest-asyncio", "pytest-cov", "ruff"]
+
+[project.scripts]
+esgf-mcp = "esgf_mcp.server:main"
+
+[project.entry-points."esgf_mcp.plugins"]
+search = "esgf_mcp.tools.search:register"
+
+[build-system]
+requires = ["setuptools>=64", "setuptools_scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools_scm]
+fallback_version = "0.0.0"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+markers = [
+    "network: needs network access to ESGF indices",
+    "globus_auth: needs interactive Globus authorization",
+    "rag: needs the rag extra",
+]
+addopts = "-m 'not network and not globus_auth and not rag'"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
