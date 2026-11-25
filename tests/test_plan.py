@@ -2,6 +2,7 @@ import ast
 import hashlib
 import http.server
 import json
+import runpy
 import subprocess
 import sys
 import threading
@@ -259,15 +260,21 @@ def test_globus_script_checks_destination_first(tmp_path):
     assert subprocess.run(["bash", "-n", str(f)]).returncode == 0
 
 
-def test_stream_script_is_valid_python_and_streams():
-
-    p = make_plan([info("d/f1.nc")])
+def test_stream_script_lists_every_opendap_link(tmp_path):
+    p = make_plan([
+        info("d/f1.nc", OPENDAP=["http://x/dodsC/f1.nc"]),
+        info("d/f2.nc", OPENDAP=["http://x/dodsC/f2.nc"]),
+        info("d/f3.nc"),
+    ])
     out = scripts.generate("stream", p, "CMIP6", {"variable_id": "tas"}, "/x", "ep")
+    f = tmp_path / "esgf_stream.py"
+    f.write_text(out["script"])
     ast.parse(out["script"])
-    assert "prefer_streaming=True" in out["script"]
-    assert "globus_endpoint=" not in out["script"]
+    ns = runpy.run_path(str(f))
+    assert sum(map(len, ns["LINKS"].values())) == 2
     assert out["filename"] == "esgf_stream.py"
     assert any("ignored" in n for n in out["notes"])
+    assert any("1 of 3" in n for n in out["notes"])
 
 
 def test_allow_collections_keeps_blacklisted_endpoint(monkeypatch):
