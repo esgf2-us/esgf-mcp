@@ -32,6 +32,9 @@ Development tracks `main` of the maintainer's intake-esgf fork,
 `uv lock --upgrade-package intake-esgf`). Requests for intake-esgf are in
 `docs/upstream-requests.md`.
 
+To use the server from a coding agent and run the smoke tests, see
+`docs/using-with-coding-agents.md`.
+
 Live-index tests: `uv run pytest -m network`.
 
 ## Testing against blacklisted Globus collections

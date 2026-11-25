@@ -302,3 +302,53 @@ def test_checksum_hex_preferred_over_multihash():
     p = make_plan([info("d/a.nc", checksum_type="sha256", checksum="1220" + digest,
                         checksum_hex=digest)])
     assert (p.files[0].checksum_type, p.files[0].checksum) == ("SHA256", digest)
+
+
+@pytest.fixture
+def served(monkeypatch):
+    rec = info(
+        "d/f1.nc",
+        HTTPServer=["https://x/f1.nc"],
+        OPENDAP=["https://x/dodsC/f1.nc"],
+        Globus=["globus:11111111-2222-3333-4444-555555555555/p/f1.nc"],
+    )
+    monkeypatch.setattr(catalog, "file_infos", lambda project, facets, allow=(): [rec])
+    return create_server(Settings())
+
+
+@pytest.mark.parametrize(
+    "kind,args,filename,marker",
+    [
+        ("https", {}, "esgf_download.py", "FILES = json.loads"),
+        ("stream", {}, "esgf_stream.py", "LINKS = json.loads"),
+        ("intake_esgf", {}, "esgf_intake.py", "to_path_dict()"),
+        ("intake_esgf", {"globus_endpoint": "ep", "destination": "/~/d"},
+         "esgf_intake.py", "globus_endpoint='ep'"),
+        ("globus_cli", {"globus_endpoint": "ep", "destination": "/~/d"},
+         "esgf_transfer.sh", "globus transfer"),
+    ],
+)
+async def test_generate_script_every_kind_through_server(served, tmp_path, kind, args, filename, marker):
+    res = await served.call_tool(
+        "generate_script", {"kind": kind, "facets": {"variable_id": "tas"}, **args}
+    )
+    out = res.structured_content
+    assert out["kind"] == kind and out["filename"] == filename and marker in out["script"]
+    f = tmp_path / filename
+    f.write_text(out["script"])
+    if filename.endswith(".py"):
+        ast.parse(out["script"])
+    else:
+        assert subprocess.run(["bash", "-n", str(f)]).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "args,text",
+    [
+        ({"kind": "globus_cli"}, "globus_endpoint"),
+        ({"kind": "bogus"}, "kind"),
+    ],
+)
+async def test_generate_script_errors_reach_the_client(served, args, text):
+    with pytest.raises(Exception, match=text):
+        await served.call_tool("generate_script", {"facets": {"variable_id": "tas"}, **args})
