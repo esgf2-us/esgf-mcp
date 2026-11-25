@@ -141,7 +141,7 @@ async def test_tools_end_to_end(monkeypatch):
     monkeypatch.setattr(
         catalog,
         "file_infos",
-        lambda project, facets: [info("d/f1.nc", HTTPServer=["http://x/f1.nc"])],
+        lambda project, facets, allow=(): [info("d/f1.nc", HTTPServer=["http://x/f1.nc"])],
     )
     server = create_server(Settings())
     assert {"plan_download", "generate_script"} <= {t.name for t in await server.list_tools()}
@@ -268,3 +268,23 @@ def test_stream_script_is_valid_python_and_streams():
     assert "globus_endpoint=" not in out["script"]
     assert out["filename"] == "esgf_stream.py"
     assert any("ignored" in n for n in out["notes"])
+
+
+def test_allow_collections_keeps_blacklisted_endpoint(monkeypatch):
+    from intake_esgf import base
+
+    uuid = "dea29ae8-bb92-4c63-bdbc-260522c92fe8"
+    rec = {"key": "k", "path": "d/f.nc", "size": 1, "Globus": [f"globus:{uuid}/p/f.nc"]}
+
+    class Cat:
+        def search(self, **kw):
+            return self
+
+        def _get_file_info(self, quiet=True):
+            return [dict(rec)]
+
+    monkeypatch.setattr("intake_esgf.ESGFCatalog", Cat)
+    assert catalog.file_infos("CMIP6", {})[0]["Globus"] == []
+    kept = catalog.file_infos("CMIP6", {}, (uuid,))[0]["Globus"]
+    assert kept == [f"globus:{uuid}/p/f.nc"]
+    assert uuid not in base.get_globus_endpoints(dict(rec))

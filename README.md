@@ -32,3 +32,9 @@ Development tracks intake-esgf `main` (see `[tool.uv.sources]`; update with
 `docs/upstream-requests.md`.
 
 Live-index tests: `uv run pytest -m network`.
+
+## Testing against blacklisted Globus collections
+
+intake-esgf drops some Globus collections (for example the ORNL ESGF Data Node). Set
+`ESGF_MCP_GLOBUS_ALLOW_COLLECTIONS='["<uuid>"]'` to keep them in plans and `globus_cli` scripts.
+The generated `intake_esgf` script still applies intake-esgf's own filter.

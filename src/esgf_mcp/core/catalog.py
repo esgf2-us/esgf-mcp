@@ -36,14 +36,17 @@ def search(project: str, facets: dict[str, Any], max_rows: int) -> dict[str, Any
     }
 
 
-def file_infos(project: str, facets: Facets) -> list[dict[str, Any]]:
+def file_infos(
+    project: str, facets: Facets, allow_collections: tuple[str, ...] = ()
+) -> list[dict[str, Any]]:
     """Return normalized per-file records for everything matching the search.
 
     This is the only place the planner touches intake-esgf internals
     (``_get_file_info``, ``base.get_globus_endpoints``). It queries the indices
     and needs no Globus authorization. Each record has the keys: key, path,
     size, checksum_type, checksum, HTTPServer, OPENDAP, Globus. Globus links on
-    endpoints that intake-esgf blacklists are dropped.
+    endpoints that intake-esgf blacklists are dropped, except those listed in
+    ``allow_collections``.
     """
     from intake_esgf import ESGFCatalog, base
 
@@ -54,6 +57,7 @@ def file_infos(project: str, facets: Facets) -> list[dict[str, Any]]:
             allowed = set(base.get_globus_endpoints(info))
         except ValueError:
             allowed = set()
+        allowed |= set(allow_collections)
         records.append(
             {
                 "key": info["key"],

@@ -12,7 +12,9 @@ from esgf_mcp.core.schemas import Facets, ScriptKind
 def register(server: MCPServer, settings: Settings) -> None:
     async def _plan(facets: Facets, project: str | None):
         project = catalog.normalize_project(project or settings.default_project)
-        infos = await get_runner(settings).run(catalog.file_infos, project, facets)
+        infos = await get_runner(settings).run(
+            catalog.file_infos, project, facets, tuple(settings.globus_allow_collections)
+        )
         return project, plan.build_plan(project, facets, infos)
 
     @server.tool()
