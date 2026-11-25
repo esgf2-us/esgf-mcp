@@ -14,7 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 rag = ["sentence-transformers", "chromadb", "pypdf"]
-dev = ["pytest", "pytest-asyncio", "pytest-cov", "ruff"]
+dev = ["pytest", "pytest-asyncio", "pytest-cov", "ruff", "globus-cli"]
 
 [project.scripts]
 esgf-mcp = "esgf_mcp.server:main"
