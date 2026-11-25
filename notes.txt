@@ -1,2 +1,3 @@
-cd /home/jbk/projects/climate/esgf2-us/src/esgf-mcp
-uv run python -c "from intake_esgf.core.globus import get_authorized_transfer_client as g; print(g().get_endpoint('29a6812b-e82d-11f1-8fc8-02ffe3faed53')['display_name'])"
+
+#cd /home/jbk/projects/climate/esgf2-us/src/esgf-mcp
+#uv run python -c "from intake_esgf.core.globus import get_authorized_transfer_client as g; print(g().get_endpoint('29a6812b-e82d-11f1-8fc8-02ffe3faed53')['display_name'])"
