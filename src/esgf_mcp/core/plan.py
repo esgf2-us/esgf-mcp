@@ -12,8 +12,17 @@ def _safe_relative(path: str) -> bool:
     return bool(path) and not p.is_absolute() and ".." not in p.parts
 
 
-def _normalize_checksum(ctype: str | None, value: str | None) -> tuple[str | None, str | None]:
-    """STAC records give a hex multihash with no type; unwrap sha2-256 (0x12 0x20)."""
+def _normalize_checksum(
+    ctype: str | None, value: str | None, hex_digest: str | None = None
+) -> tuple[str | None, str | None]:
+    """Return (algorithm, plain hex digest).
+
+    Newer intake-esgf supplies the plain digest as ``checksum_hex``. Older
+    releases give a hex multihash with no type for STAC records; unwrap sha2-256
+    (0x12 0x20).
+    """
+    if hex_digest and ctype:
+        return ctype.upper(), hex_digest
     if value and not ctype and len(value) == 68 and value.startswith("1220"):
         return "SHA256", value[4:]
     return ctype, value
@@ -44,7 +53,7 @@ def build_plan(project: str, facets: Facets, infos: list[dict[str, Any]]) -> Dow
             if m:
                 globus.append(GlobusSource(collection=m.group(1), path=m.group(2)))
         ctype, checksum = _normalize_checksum(
-            info.get("checksum_type"), info.get("checksum")
+            info.get("checksum_type"), info.get("checksum"), info.get("checksum_hex")
         )
         file = PlanFile(
             dataset=str(info["key"]),

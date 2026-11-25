@@ -42,9 +42,11 @@ def file_infos(
     """Return normalized per-file records for everything matching the search.
 
     This is the only place the planner touches intake-esgf internals
-    (``_get_file_info``, ``base.get_globus_endpoints``). It queries the indices
-    and needs no Globus authorization. Each record has the keys: key, path,
-    size, checksum_type, checksum, HTTPServer, OPENDAP, Globus. Globus links on
+    (``base.get_globus_endpoints``, and ``_get_file_info`` on releases that lack
+    the public ``ESGFCatalog.file_info``). It queries the indices and needs no
+    Globus authorization. Each record has the keys: key, path, size,
+    checksum_type, checksum, checksum_hex (plain digest, when intake-esgf
+    provides it), HTTPServer, OPENDAP, Globus. Globus links on
     endpoints that intake-esgf blacklists are dropped, except those listed in
     ``allow_collections``.
     """
@@ -52,7 +54,8 @@ def file_infos(
 
     cat = ESGFCatalog().search(quiet=True, project=project, **facets)
     records = []
-    for info in cat._get_file_info(quiet=True):
+    get_info = getattr(cat, "file_info", None) or cat._get_file_info
+    for info in get_info(quiet=True):
         try:
             allowed = set(base.get_globus_endpoints(info))
         except ValueError:
@@ -65,6 +68,7 @@ def file_infos(
                 "size": info.get("size"),
                 "checksum_type": info.get("checksum_type"),
                 "checksum": info.get("checksum"),
+                "checksum_hex": info.get("checksum_hex"),
                 "HTTPServer": info.get("HTTPServer", []),
                 "OPENDAP": info.get("OPENDAP", []),
                 "Globus": [

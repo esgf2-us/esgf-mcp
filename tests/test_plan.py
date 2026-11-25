@@ -295,3 +295,10 @@ def test_allow_collections_keeps_blacklisted_endpoint(monkeypatch):
     kept = catalog.file_infos("CMIP6", {}, (uuid,))[0]["Globus"]
     assert kept == [f"globus:{uuid}/p/f.nc"]
     assert uuid not in base.get_globus_endpoints(dict(rec))
+
+
+def test_checksum_hex_preferred_over_multihash():
+    digest = "ab" * 32
+    p = make_plan([info("d/a.nc", checksum_type="sha256", checksum="1220" + digest,
+                        checksum_hex=digest)])
+    assert (p.files[0].checksum_type, p.files[0].checksum) == ("SHA256", digest)
