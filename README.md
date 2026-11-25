@@ -27,7 +27,8 @@ Do not expose it beyond localhost until auth is added (MCP SDK v2 auth is OAuth-
 Project names are case-insensitive (`cmip7` works). Index queries are capped by
 `ESGF_MCP_SEARCH_TIMEOUT` (default 150 s) and `ESGF_MCP_MAX_CONCURRENT_SEARCHES` (default 2).
 
-Development tracks intake-esgf `main` (see `[tool.uv.sources]`; update with
+Development tracks `main` of the maintainer's intake-esgf fork,
+`jitendra-kumar/intake-esgf` (see `[tool.uv.sources]`; update with
 `uv lock --upgrade-package intake-esgf`). Requests for intake-esgf are in
 `docs/upstream-requests.md`.
 

@@ -50,7 +50,7 @@ addopts = "-m 'not network and not globus_auth and not rag'"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
-# Develop against upstream main; uv.lock pins the exact commit.
+# Develop against the maintainer's intake-esgf fork (main); uv.lock pins the exact commit.
 # Update with: uv lock --upgrade-package intake-esgf
 [tool.uv.sources]
-intake-esgf = { git = "https://github.com/esgf2-us/intake-esgf.git", branch = "main" }
+intake-esgf = { git = "ssh://git@github.com/jitendra-kumar/intake-esgf.git", branch = "main" }
