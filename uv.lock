@@ -1760,8 +1760,8 @@ wheels = [
 
 [[package]]
 name = "intake-esgf"
-version = "0.0.0.post1.dev316+gd7fb4aeb1"
-source = { git = "ssh://git@github.com/jitendra-kumar/intake-esgf.git?branch=main#d7fb4aeb16a4724ef6614f2307d2517aecc0216a" }
+version = "0.0.0.post1.dev320+gd1fe05e1f"
+source = { git = "ssh://git@github.com/jitendra-kumar/intake-esgf.git?branch=main#d1fe05e1fea2153f4e7d8af4497b15df5875cad9" }
 dependencies = [
     { name = "aiohttp" },
     { name = "cfapyx" },
